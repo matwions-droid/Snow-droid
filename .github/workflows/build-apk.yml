@@ -2,11 +2,16 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Release version (example: 1.0.0)"
+        required: true
+        default: "1.0.0"
   push:
     branches: [ "main" ]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -25,9 +30,24 @@ jobs:
           gradle-version: '8.7'
       - name: Build debug APK
         run: gradle assembleDebug
-      - name: Upload APK
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk SnowScreen.apk
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: SnowScreen-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: SnowScreen.apk
           if-no-files-found: error
+      - name: Publish GitHub Release
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.release_version }}
+          name: Snow Screen v${{ inputs.release_version }}
+          body: |
+            ## Snow Screen ❄️
+            - Android APK
+            - Floating snow overlay
+            - Adjustable snow amount, speed, size, and wind
+          files: SnowScreen.apk
+          generate_release_notes: true
