@@ -12,153 +12,123 @@ import android.widget.*;
 
 public class MainActivity extends Activity {
     private SharedPreferences prefs;
-    private LinearLayout root;
+    private LinearLayout root, content;
     private TextView status;
-    private Button toggle, coldToggle;
+    private Button snowTab, coldTab, toggle, coldToggle;
+    private boolean coldPage=false;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        prefs = getSharedPreferences("snow", MODE_PRIVATE);
-        getWindow().setStatusBarColor(Color.rgb(10, 22, 48));
-        getWindow().setNavigationBarColor(Color.rgb(10, 22, 48));
+        prefs=getSharedPreferences("snow",MODE_PRIVATE);
+        getWindow().setStatusBarColor(Color.rgb(10,22,48));
+        getWindow().setNavigationBarColor(Color.rgb(10,22,48));
         buildUi();
     }
-
-    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
-
-    private TextView text(String value, int size, int color) {
-        TextView t = new TextView(this);
-        t.setText(value); t.setTextSize(size); t.setTextColor(color);
-        return t;
+    private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
+    private TextView text(String v,int size,int color){
+        TextView t=new TextView(this); t.setText(v); t.setTextSize(size); t.setTextColor(color); return t;
     }
-
-    private android.graphics.drawable.GradientDrawable bg(int color, int radius) {
-        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+    private android.graphics.drawable.GradientDrawable bg(int color,int radius){
+        android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
         d.setColor(color); d.setCornerRadius(dp(radius)); return d;
     }
-
-    private Button makeButton(int color) {
-        Button b = new Button(this);
-        b.setAllCaps(false); b.setTextSize(16); b.setTextColor(Color.WHITE);
-        b.setBackground(bg(color, 28));
-        return b;
+    private Button makeButton(int color){
+        Button b=new Button(this); b.setAllCaps(false); b.setTextSize(14);
+        b.setTextColor(Color.WHITE); b.setBackground(bg(color,22)); return b;
     }
-
-    private void buildUi() {
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(22), dp(28), dp(22), dp(28));
-        root.setBackgroundColor(Color.rgb(10, 22, 48));
-        scroll.addView(root);
-        setContentView(scroll);
-
-        TextView icon = text("❄", 48, Color.WHITE); icon.setGravity(Gravity.CENTER);
-        root.addView(icon, new LinearLayout.LayoutParams(-1, dp(70)));
-        TextView title = text("Snow Screen", 30, Color.WHITE); title.setGravity(Gravity.CENTER);
-        title.setTypeface(null, 1); root.addView(title);
-        TextView subtitle = text("Зимова атмосфера на кожному екрані", 14, 0xFFB9CBE8);
-        subtitle.setGravity(Gravity.CENTER); subtitle.setPadding(0, dp(6), 0, dp(22)); root.addView(subtitle);
-
-        status = text("", 14, 0xFFB9CBE8); status.setGravity(Gravity.CENTER);
-        root.addView(status);
-
-        toggle = makeButton(0xFF3978E8);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(54));
-        bp.setMargins(0, dp(12), 0, dp(8)); root.addView(toggle, bp);
-        toggle.setOnClickListener(v -> toggleSnow());
-
-        coldToggle = makeButton(0xFF16A6C8);
-        LinearLayout.LayoutParams cbp = new LinearLayout.LayoutParams(-1, dp(54));
-        cbp.setMargins(0, dp(4), 0, dp(22)); root.addView(coldToggle, cbp);
-        coldToggle.setOnClickListener(v -> toggleCold());
-
-        section("НАЛАШТУВАННЯ СНІГОПАДУ");
-        addSeek("Кількість сніжинок", "flakes", 30, 250, 110);
-        addSeek("Швидкість падіння", "speed", 1, 10, 5);
-        addSeek("Розмір сніжинок", "size", 2, 12, 5);
-        addSeek("Сила вітру", "wind", -5, 5, 0);
-        TextView note = text("Режим «Холод» запускає два літаючі смайлики. Обидва ефекти прозорі та не блокують дотики до інших програм.", 13, 0xFFB9CBE8);
-        note.setPadding(dp(4), dp(20), dp(4), dp(4)); root.addView(note);
-        refreshStatus();
+    private void buildUi(){
+        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
+        root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20),dp(24),dp(20),dp(28)); root.setBackgroundColor(Color.rgb(10,22,48));
+        scroll.addView(root); setContentView(scroll);
+        TextView icon=text("❄️",46,Color.WHITE); icon.setGravity(Gravity.CENTER);
+        root.addView(icon,new LinearLayout.LayoutParams(-1,dp(62)));
+        TextView title=text("Snow-droid",29,Color.WHITE); title.setGravity(Gravity.CENTER); title.setTypeface(null,1); root.addView(title);
+        TextView sub=text("Зимові ефекти поверх екрана",14,0xFFB9CBE8); sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0,dp(4),0,dp(18)); root.addView(sub);
+        status=text("",13,0xFFB9CBE8); status.setGravity(Gravity.CENTER); root.addView(status);
+        LinearLayout actions=new LinearLayout(this); actions.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2); ap.setMargins(0,dp(12),0,dp(10)); root.addView(actions,ap);
+        toggle=makeButton(0xFF3978E8); actions.addView(toggle,new LinearLayout.LayoutParams(-1,dp(50)));
+        toggle.setOnClickListener(v->toggleSnow());
+        coldToggle=makeButton(0xFF16A6C8); LinearLayout.LayoutParams ctp=new LinearLayout.LayoutParams(-1,dp(50)); ctp.topMargin=dp(8); actions.addView(coldToggle,ctp);
+        coldToggle.setOnClickListener(v->toggleCold());
+        LinearLayout tabs=new LinearLayout(this); tabs.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,dp(48)); tp.setMargins(0,dp(12),0,dp(12)); root.addView(tabs,tp);
+        snowTab=makeButton(0xFF3978E8); coldTab=makeButton(0xFF16A6C8);
+        tabs.addView(snowTab,new LinearLayout.LayoutParams(0,-1,1));
+        LinearLayout.LayoutParams ctab=new LinearLayout.LayoutParams(0,-1,1); ctab.leftMargin=dp(8); tabs.addView(coldTab,ctab);
+        snowTab.setOnClickListener(v->{coldPage=false;renderTab();});
+        coldTab.setOnClickListener(v->{coldPage=true;renderTab();});
+        content=new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL); root.addView(content);
+        refreshStatus(); renderTab();
     }
-
-    private void section(String s) {
-        TextView t = text(s, 12, 0xFF8EACD8); t.setTypeface(null, 1);
-        t.setPadding(dp(4), dp(10), 0, dp(8)); root.addView(t);
+    private void renderTab(){
+        content.removeAllViews();
+        snowTab.setAlpha(coldPage?.58f:1f); coldTab.setAlpha(coldPage?1f:.58f);
+        if(coldPage){
+            section("🥶 НАЛАШТУВАННЯ РЕЖИМУ COLD");
+            addSeek("Кількість смайликів","coldCount",0,12,2);
+            addSeek("Швидкість польоту","coldSpeed",1,10,5);
+            addSeek("Розмір смайликів","coldSize",40,160,90);
+            addSeek("Сила вітру","coldWind",-10,10,0);
+            TextView hint=text("Керуй кількістю, швидкістю, розміром і напрямком польоту смайликів незалежно від снігопаду.",13,0xFFB9CBE8);
+            hint.setPadding(dp(4),dp(14),dp(4),0); content.addView(hint);
+        }else{
+            section("❄ НАЛАШТУВАННЯ СНІГОПАДУ");
+            addSeek("Кількість сніжинок","flakes",0,250,110);
+            addSeek("Швидкість падіння","speed",1,10,5);
+            addSeek("Розмір сніжинок","size",2,12,5);
+            addSeek("Сила вітру","wind",-5,5,0);
+        }
     }
-
-    private void addSeek(String label, String key, int min, int max, int def) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL); card.setPadding(dp(16), dp(12), dp(16), dp(8));
-        card.setBackground(bg(0xFF172B50, 20));
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
-        cp.setMargins(0, dp(6), 0, dp(6)); root.addView(card, cp);
-        TextView heading = text("", 15, Color.WHITE); card.addView(heading);
-        SeekBar bar = new SeekBar(this); bar.setMax(max-min);
-        int value = prefs.getInt(key, def); bar.setProgress(value-min);
-        heading.setText(label + " · " + value); card.addView(bar);
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar b, int p, boolean user) {
-                int v=p+min; heading.setText(label + " · " + v);
-                if(user) { prefs.edit().putInt(key,v).apply(); updateService(); }
+    private void section(String s){
+        TextView t=text(s,13,0xFF8EACD8); t.setTypeface(null,1);
+        t.setPadding(dp(4),dp(8),0,dp(8)); content.addView(t);
+    }
+    private void addSeek(String label,String key,int min,int max,int def){
+        LinearLayout card=new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16),dp(12),dp(16),dp(8)); card.setBackground(bg(0xFF172B50,20));
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2); cp.setMargins(0,dp(6),0,dp(6)); content.addView(card,cp);
+        TextView heading=text("",15,Color.WHITE); card.addView(heading);
+        SeekBar bar=new SeekBar(this); bar.setMax(max-min);
+        int value=prefs.getInt(key,def); value=Math.max(min,Math.min(max,value)); bar.setProgress(value-min);
+        heading.setText(label+" · "+value); card.addView(bar);
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar b,int p,boolean user){
+                int v=p+min; heading.setText(label+" · "+v);
+                if(user){prefs.edit().putInt(key,v).apply();updateService();}
             }
-            public void onStartTrackingTouch(SeekBar b) {}
-            public void onStopTrackingTouch(SeekBar b) {}
+            public void onStartTrackingTouch(SeekBar b){}
+            public void onStopTrackingTouch(SeekBar b){}
         });
     }
-
-    private boolean running() { return prefs.getBoolean("running", false); }
-    private boolean coldRunning() { return prefs.getBoolean("coldMode", false); }
-
-    private void refreshStatus() {
-        status.setText((running() ? "❄ Снігопад увімкнено" : "Сніг вимкнено") +
-            (coldRunning() ? "   ·   🥶 Холод увімкнено" : "   ·   Холод вимкнено"));
-        toggle.setText(running() ? "Вимкнути снігопад" : "Увімкнути снігопад");
-        coldToggle.setText(coldRunning() ? "Вимкнути режим «Холод»" : "Увімкнути режим «Холод»");
+    private boolean running(){return prefs.getBoolean("running",false);}
+    private boolean coldRunning(){return prefs.getBoolean("coldMode",false);}
+    private void refreshStatus(){
+        status.setText((running()?"❄ Сніг увімкнено":"Сніг вимкнено")+"   ·   "+(coldRunning()?"🥶 Cold увімкнено":"Cold вимкнено"));
+        toggle.setText(running()?"Вимкнути снігопад":"Увімкнути снігопад");
+        coldToggle.setText(coldRunning()?"Вимкнути режим Cold":"Увімкнути режим Cold");
     }
-
-    private boolean overlayAllowed() {
-        if (!Settings.canDrawOverlays(this)) {
-            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+getPackageName()));
-            startActivity(i);
-            return false;
-        }
-        return true;
+    private boolean overlayAllowed(){
+        if(!Settings.canDrawOverlays(this)){
+            Intent i=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));
+            startActivity(i); return false;
+        } return true;
     }
-
-    private void toggleSnow() {
-        if (!overlayAllowed()) return;
-        prefs.edit().putBoolean("running", !running()).apply();
-        syncService();
-        refreshStatus();
+    private void toggleSnow(){if(!overlayAllowed())return; prefs.edit().putBoolean("running",!running()).apply();syncService();refreshStatus();}
+    private void toggleCold(){if(!overlayAllowed())return; prefs.edit().putBoolean("coldMode",!coldRunning()).apply();syncService();refreshStatus();}
+    private void syncService(){
+        if(running()||coldRunning()){
+            Intent i=new Intent(this,SnowService.class); i.setAction(SnowService.ACTION_UPDATE);
+            if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);
+        }else stopService(new Intent(this,SnowService.class));
     }
-
-    private void toggleCold() {
-        if (!overlayAllowed()) return;
-        prefs.edit().putBoolean("coldMode", !coldRunning()).apply();
-        syncService();
-        refreshStatus();
-    }
-
-    private void syncService() {
-        if (running() || coldRunning()) {
-            Intent i = new Intent(this, SnowService.class);
-            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
-            i.setAction(SnowService.ACTION_UPDATE);
-            startService(i);
-        } else {
-            stopService(new Intent(this, SnowService.class));
+    private void updateService(){
+        if(running()||coldRunning()){
+            Intent i=new Intent(this,SnowService.class).setAction(SnowService.ACTION_UPDATE);
+            if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);
         }
     }
-
-    private void updateService() {
-        if (running() || coldRunning()) {
-            Intent i = new Intent(this, SnowService.class).setAction(SnowService.ACTION_UPDATE);
-            startService(i);
-        }
-    }
-
-    @Override protected void onResume() { super.onResume(); if (toggle != null) refreshStatus(); }
+    @Override protected void onResume(){super.onResume();if(toggle!=null)refreshStatus();}
 }
