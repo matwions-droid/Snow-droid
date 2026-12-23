@@ -20,8 +20,9 @@ public class SnowService extends Service {
         createChannel();
         Intent open = new Intent(this, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_gallery)
+        Notification.Builder nb = Build.VERSION.SDK_INT >= 26
+            ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
+        Notification n = nb.setSmallIcon(android.R.drawable.ic_menu_gallery)
             .setContentTitle("Snow Screen")
             .setContentText("Снігопад працює поверх екрана")
             .setContentIntent(pi).setOngoing(true).build();
