@@ -85,6 +85,14 @@ public class SnowService extends Service {
             invalidate();
         }
 
+        @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            for (Flake f : flakes) {
+                f.x = random.nextFloat() * Math.max(1, w);
+                f.y = random.nextFloat() * Math.max(1, h);
+            }
+        }
+
         Flake makeFlake(boolean anywhere) {
             Flake f=new Flake(); f.x=random.nextFloat()*Math.max(1,getWidth());
             f.y=anywhere?random.nextFloat()*Math.max(1,getHeight()):-10;
