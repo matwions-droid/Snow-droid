@@ -66,6 +66,7 @@ public class SnowService extends Service {
         private final ArrayList<ColdSprite> sprites = new ArrayList<>();
         private final Handler handler = new Handler(Looper.getMainLooper());
         private int count=110, size=5, speed=5, wind=0;
+        private int coldCount=2, coldSize=90, coldSpeed=5, coldWind=0;
         private boolean snowEnabled=true, coldEnabled=false, active=true;
         private final Runnable frame = new Runnable() {
             @Override public void run() { if(active) { invalidate(); handler.postDelayed(this, 32); } }
@@ -79,12 +80,13 @@ public class SnowService extends Service {
             coldEnabled=p.getBoolean("coldMode",false);
             count=snowEnabled?p.getInt("flakes",110):0;
             size=p.getInt("size",5); speed=p.getInt("speed",5); wind=p.getInt("wind",0);
+            coldCount=coldEnabled?p.getInt("coldCount",2):0;
+            coldSize=p.getInt("coldSize",90); coldSpeed=p.getInt("coldSpeed",5); coldWind=p.getInt("coldWind",0);
             while(flakes.size()<count) flakes.add(makeFlake(true));
             while(flakes.size()>count) flakes.remove(flakes.size()-1);
-            if(coldEnabled && sprites.isEmpty()) {
-                sprites.add(makeSprite(true));
-                sprites.add(makeSprite(false));
-            } else if(!coldEnabled) sprites.clear();
+            while(sprites.size()<coldCount) sprites.add(makeSprite(sprites.size()%2==0));
+            while(sprites.size()>coldCount) sprites.remove(sprites.size()-1);
+            for(ColdSprite sprite:sprites) sprite.size=dp(coldSize)*(sprite.face?1f:.94f);
             invalidate();
         }
 
@@ -187,8 +189,8 @@ public class SnowService extends Service {
                 c.save(); c.translate(s.x,s.y); c.rotate(s.rotation); c.scale(s.face?1f:1.04f,s.face?1f:1.04f);
                 if(s.face) drawFace(c,s.size); else drawCube(c,s.size);
                 c.restore();
-                s.y+=1.0f+(float)Math.sin(s.phase)*.55f;
-                s.x+=(float)Math.sin(s.phase+=.012f)*1.15f;
+                s.y+=(0.35f+coldSpeed*.22f)+(float)Math.sin(s.phase)*.55f;
+                s.x+=coldWind*.32f+(float)Math.sin(s.phase+=.012f)*(0.45f+coldSpeed*.10f);
                 s.rotation+=s.spin;
                 if(s.y>h+s.size) { s.y=-s.size; s.x=random.nextFloat()*Math.max(1,w); }
                 if(s.x<-s.size) s.x=w+s.size; if(s.x>w+s.size) s.x=-s.size;
