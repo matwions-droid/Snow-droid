@@ -102,8 +102,8 @@ public class MainActivity extends Activity {
     private boolean running() { return prefs.getBoolean("running", false); }
 
     private void refreshStatus() {
-        status.setText(running() ? "❄ Сніг зараз літає поверх екрана" : "Снігопад вимкнено");
-        toggle.setText(running() ? "Зупинити снігопад" : "Увімкнути снігопад");
+        status.setText(running() ? "❄ Снігопад увімкнено" : "Снігопад вимкнено");
+        toggle.setText(running() ? "Вимкнути снігопад" : "Увімкнути снігопад");
     }
 
     private void toggleSnow() {
