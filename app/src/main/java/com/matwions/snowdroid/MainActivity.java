@@ -8,14 +8,13 @@ import android.net.Uri;
 import android.provider.Settings;
 import android.graphics.Color;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.*;
 
 public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private LinearLayout root;
     private TextView status;
-    private Button toggle;
+    private Button toggle, coldToggle;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -38,6 +37,13 @@ public class MainActivity extends Activity {
         d.setColor(color); d.setCornerRadius(dp(radius)); return d;
     }
 
+    private Button makeButton(int color) {
+        Button b = new Button(this);
+        b.setAllCaps(false); b.setTextSize(16); b.setTextColor(Color.WHITE);
+        b.setBackground(bg(color, 28));
+        return b;
+    }
+
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -57,18 +63,23 @@ public class MainActivity extends Activity {
 
         status = text("", 14, 0xFFB9CBE8); status.setGravity(Gravity.CENTER);
         root.addView(status);
-        toggle = new Button(this); toggle.setAllCaps(false); toggle.setTextSize(16);
-        toggle.setTextColor(Color.WHITE); toggle.setBackground(bg(0xFF3978E8, 28));
+
+        toggle = makeButton(0xFF3978E8);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(54));
-        bp.setMargins(0, dp(12), 0, dp(22)); root.addView(toggle, bp);
+        bp.setMargins(0, dp(12), 0, dp(8)); root.addView(toggle, bp);
         toggle.setOnClickListener(v -> toggleSnow());
+
+        coldToggle = makeButton(0xFF16A6C8);
+        LinearLayout.LayoutParams cbp = new LinearLayout.LayoutParams(-1, dp(54));
+        cbp.setMargins(0, dp(4), 0, dp(22)); root.addView(coldToggle, cbp);
+        coldToggle.setOnClickListener(v -> toggleCold());
 
         section("НАЛАШТУВАННЯ СНІГОПАДУ");
         addSeek("Кількість сніжинок", "flakes", 30, 250, 110);
         addSeek("Швидкість падіння", "speed", 1, 10, 5);
         addSeek("Розмір сніжинок", "size", 2, 12, 5);
         addSeek("Сила вітру", "wind", -5, 5, 0);
-        TextView note = text("Підказка: сніг прозорий і не блокує дотики — можна гортати інші програми, поки він падає.", 13, 0xFFB9CBE8);
+        TextView note = text("Режим «Холод» запускає два літаючі смайлики. Обидва ефекти прозорі та не блокують дотики до інших програм.", 13, 0xFFB9CBE8);
         note.setPadding(dp(4), dp(20), dp(4), dp(4)); root.addView(note);
         refreshStatus();
     }
@@ -87,8 +98,7 @@ public class MainActivity extends Activity {
         TextView heading = text("", 15, Color.WHITE); card.addView(heading);
         SeekBar bar = new SeekBar(this); bar.setMax(max-min);
         int value = prefs.getInt(key, def); bar.setProgress(value-min);
-        heading.setText(label + " · " + value);
-        card.addView(bar);
+        heading.setText(label + " · " + value); card.addView(bar);
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar b, int p, boolean user) {
                 int v=p+min; heading.setText(label + " · " + v);
@@ -100,30 +110,54 @@ public class MainActivity extends Activity {
     }
 
     private boolean running() { return prefs.getBoolean("running", false); }
+    private boolean coldRunning() { return prefs.getBoolean("coldMode", false); }
 
     private void refreshStatus() {
-        status.setText(running() ? "❄ Снігопад увімкнено" : "Снігопад вимкнено");
+        status.setText((running() ? "❄ Снігопад увімкнено" : "Сніг вимкнено") +
+            (coldRunning() ? "   ·   🥶 Холод увімкнено" : "   ·   Холод вимкнено"));
         toggle.setText(running() ? "Вимкнути снігопад" : "Увімкнути снігопад");
+        coldToggle.setText(coldRunning() ? "Вимкнути режим «Холод»" : "Увімкнути режим «Холод»");
+    }
+
+    private boolean overlayAllowed() {
+        if (!Settings.canDrawOverlays(this)) {
+            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+getPackageName()));
+            startActivity(i);
+            return false;
+        }
+        return true;
     }
 
     private void toggleSnow() {
-        if (!Settings.canDrawOverlays(this)) {
-            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+getPackageName()));
-            startActivity(i); return;
-        }
-        if (running()) {
-            prefs.edit().putBoolean("running", false).apply();
-            stopService(new Intent(this, SnowService.class));
-        } else {
-            prefs.edit().putBoolean("running", true).apply();
-            Intent i = new Intent(this, SnowService.class);
-            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
-        }
+        if (!overlayAllowed()) return;
+        prefs.edit().putBoolean("running", !running()).apply();
+        syncService();
         refreshStatus();
     }
 
+    private void toggleCold() {
+        if (!overlayAllowed()) return;
+        prefs.edit().putBoolean("coldMode", !coldRunning()).apply();
+        syncService();
+        refreshStatus();
+    }
+
+    private void syncService() {
+        if (running() || coldRunning()) {
+            Intent i = new Intent(this, SnowService.class);
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+            i.setAction(SnowService.ACTION_UPDATE);
+            startService(i);
+        } else {
+            stopService(new Intent(this, SnowService.class));
+        }
+    }
+
     private void updateService() {
-        if (running()) startService(new Intent(this, SnowService.class).setAction(SnowService.ACTION_UPDATE));
+        if (running() || coldRunning()) {
+            Intent i = new Intent(this, SnowService.class).setAction(SnowService.ACTION_UPDATE);
+            startService(i);
+        }
     }
 
     @Override protected void onResume() { super.onResume(); if (toggle != null) refreshStatus(); }
