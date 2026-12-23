@@ -5,7 +5,6 @@ import android.content.*;
 import android.graphics.*;
 import android.os.*;
 import android.view.*;
-import android.widget.RemoteViews;
 import java.util.*;
 
 public class SnowService extends Service {
@@ -61,7 +60,9 @@ public class SnowService extends Service {
     @Override public IBinder onBind(Intent intent) { return null; }
 
     static class Flake {
-        float x,y,r,vy,vx,phase;
+        float x,y,r,vy,vx,phase,rotation,spin;
+        int alpha;
+        boolean crystal;
     }
 
     class SnowView extends View {
@@ -94,23 +95,82 @@ public class SnowService extends Service {
         }
 
         Flake makeFlake(boolean anywhere) {
-            Flake f=new Flake(); f.x=random.nextFloat()*Math.max(1,getWidth());
-            f.y=anywhere?random.nextFloat()*Math.max(1,getHeight()):-10;
-            f.r=(0.7f+random.nextFloat()*1.5f)*size;
-            f.vy=(0.7f+random.nextFloat()*1.5f)*speed*0.32f;
-            f.vx=(random.nextFloat()-0.5f)*0.7f; f.phase=random.nextFloat()*6.28f; return f;
+            Flake f=new Flake();
+            f.x=random.nextFloat()*Math.max(1,getWidth());
+            f.y=anywhere?random.nextFloat()*Math.max(1,getHeight()):-20;
+            float depth=0.45f+random.nextFloat()*1.15f;
+            f.r=(1.0f+random.nextFloat()*1.3f)*size*depth;
+            f.vy=(0.55f+random.nextFloat()*1.25f)*speed*0.30f*depth;
+            f.vx=(random.nextFloat()-0.5f)*0.55f;
+            f.phase=random.nextFloat()*6.28f;
+            f.rotation=random.nextFloat()*360f;
+            f.spin=(random.nextFloat()-0.5f)*1.5f;
+            f.alpha=105+random.nextInt(145);
+            f.crystal=random.nextFloat()>0.28f;
+            return f;
+        }
+
+        private void drawCrystal(Canvas canvas, Flake f) {
+            float radius=f.r;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setStrokeWidth(Math.max(0.8f, radius*0.105f));
+            paint.setColor(Color.WHITE);
+            paint.setAlpha(f.alpha);
+            canvas.save();
+            canvas.rotate(f.rotation);
+            // Six main arms and delicate forked branches form a tiny ice crystal.
+            for(int arm=0; arm<6; arm++) {
+                canvas.save();
+                canvas.rotate(arm*60f);
+                Path main=new Path();
+                main.moveTo(0,0);
+                main.lineTo(0,-radius);
+                canvas.drawPath(main,paint);
+                for(int branch=0; branch<2; branch++) {
+                    float y= -radius*(0.38f+branch*0.25f);
+                    float len=radius*(0.25f-branch*0.045f);
+                    Path fork=new Path();
+                    fork.moveTo(0,y);
+                    fork.lineTo(-len*0.62f,y-len*0.72f);
+                    fork.moveTo(0,y);
+                    fork.lineTo(len*0.62f,y-len*0.72f);
+                    canvas.drawPath(fork,paint);
+                }
+                canvas.restore();
+            }
+            paint.setStyle(Paint.Style.FILL);
+            paint.setAlpha(Math.min(255,f.alpha+25));
+            canvas.drawCircle(0,0,Math.max(0.7f,radius*0.09f),paint);
+            canvas.restore();
         }
 
         @Override protected void onDraw(Canvas c) {
             super.onDraw(c);
             float w=getWidth(), h=getHeight();
-            paint.setColor(Color.WHITE);
             for(Flake f:flakes) {
-                paint.setAlpha(110+(int)(random.nextFloat()*120));
-                c.drawCircle(f.x,f.y,f.r,paint);
-                f.y+=f.vy; f.x+=f.vx+wind*0.22f+(float)Math.sin(f.phase+=0.018f)*0.35f;
-                if(f.y>h+12) { f.y=-10; f.x=random.nextFloat()*Math.max(1,w); }
-                if(f.x<-15) f.x=w+10; if(f.x>w+15) f.x=-10;
+                c.save();
+                c.translate(f.x,f.y);
+                if(f.crystal) {
+                    drawCrystal(c,f);
+                } else {
+                    // Distant flakes look softer and more out of focus.
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(Color.WHITE);
+                    paint.setAlpha(f.alpha/2);
+                    c.drawCircle(0,0,f.r*1.35f,paint);
+                    paint.setAlpha(f.alpha);
+                    c.drawCircle(0,0,f.r*0.62f,paint);
+                }
+                c.restore();
+
+                f.y+=f.vy;
+                f.x+=f.vx+wind*0.20f+(float)Math.sin(f.phase+=0.018f)*0.42f;
+                f.rotation+=f.spin;
+                if(f.y>h+24) { f.y=-20; f.x=random.nextFloat()*Math.max(1,w); }
+                if(f.x<-24) f.x=w+15;
+                if(f.x>w+24) f.x=-15;
             }
         }
 
