@@ -109,7 +109,7 @@ public class SnowService extends Service {
         ColdSprite makeSprite(boolean face) {
             ColdSprite s=new ColdSprite(); s.face=face;
             s.x=random.nextFloat()*Math.max(1,getWidth()); s.y=random.nextFloat()*Math.max(1,getHeight());
-            s.size=dp(face?94:88); s.phase=random.nextFloat()*6.28f;
+            s.size=dp(coldSize)*(face?1f:.94f); s.phase=random.nextFloat()*6.28f;
             s.rotation=random.nextFloat()*360f; s.spin=(random.nextFloat()-0.5f)*0.8f;
             return s;
         }
