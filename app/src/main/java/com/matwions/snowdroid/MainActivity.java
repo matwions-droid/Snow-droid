@@ -8,6 +8,16 @@ import android.net.Uri;
 import android.provider.Settings;
 import android.graphics.Color;
 import android.view.Gravity;
+import android.view.View;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.*;
 
 public class MainActivity extends Activity {
@@ -23,7 +33,37 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(10,22,48));
         getWindow().setNavigationBarColor(Color.rgb(10,22,48));
         buildUi();
+        showIntro();
     }
+
+    private void showIntro(){
+        FrameLayout frame=new FrameLayout(this);
+        frame.setBackground(new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            new int[]{0xFF06132F,0xFF103F83,0xFF071A3D}));
+        LinearLayout splash=new LinearLayout(this); splash.setOrientation(LinearLayout.VERTICAL); splash.setGravity(Gravity.CENTER);
+        frame.addView(splash,new FrameLayout.LayoutParams(-1,-1));
+        TextView snow=text("❄",92,Color.WHITE); snow.setGravity(Gravity.CENTER); snow.setShadowLayer(dp(24),0,0,0xFF42C8FF);
+        splash.addView(snow,new LinearLayout.LayoutParams(-1,dp(132)));
+        TextView name=text("Snow-droid",36,Color.WHITE); name.setTypeface(null,1); name.setGravity(Gravity.CENTER); splash.addView(name);
+        TextView line=text("WINTER IS EVERYWHERE",11,0xFF9DDFFF); line.setGravity(Gravity.CENTER); line.setLetterSpacing(.22f); line.setPadding(0,dp(8),0,dp(30)); splash.addView(line);
+        TextView by=text("PRESENTED BY",12,0xFF9ABCEB); by.setGravity(Gravity.CENTER); splash.addView(by);
+        TextView brand=text("MATWIONS",19,0xFF66D9FF); brand.setTypeface(null,1); brand.setGravity(Gravity.CENTER); brand.setLetterSpacing(.18f); splash.addView(brand);
+        ViewGroup host=(ViewGroup)findViewById(android.R.id.content); host.addView(frame,new ViewGroup.LayoutParams(-1,-1));
+        snow.setScaleX(.25f); snow.setScaleY(.25f); snow.setRotation(-90f); snow.setAlpha(0f);
+        name.setAlpha(0f); name.setTranslationY(dp(22)); line.setAlpha(0f); by.setAlpha(0f); brand.setAlpha(0f); brand.setTranslationY(dp(10));
+        AnimatorSet iconAnim=new AnimatorSet(); iconAnim.playTogether(ObjectAnimator.ofFloat(snow,View.ALPHA,0f,1f),ObjectAnimator.ofFloat(snow,View.SCALE_X,.25f,1f),ObjectAnimator.ofFloat(snow,View.SCALE_Y,.25f,1f),ObjectAnimator.ofFloat(snow,View.ROTATION,-90f,0f)); iconAnim.setDuration(850);
+        AnimatorSet titleAnim=new AnimatorSet(); titleAnim.playTogether(ObjectAnimator.ofFloat(name,View.ALPHA,0f,1f),ObjectAnimator.ofFloat(name,View.TRANSLATION_Y,dp(22),0f)); titleAnim.setDuration(550);
+        ObjectAnimator lineAnim=ObjectAnimator.ofFloat(line,View.ALPHA,0f,1f); lineAnim.setDuration(450);
+        ObjectAnimator byAnim=ObjectAnimator.ofFloat(by,View.ALPHA,0f,1f); byAnim.setDuration(400);
+        AnimatorSet brandAnim=new AnimatorSet(); brandAnim.playTogether(ObjectAnimator.ofFloat(brand,View.ALPHA,0f,1f),ObjectAnimator.ofFloat(brand,View.TRANSLATION_Y,dp(10),0f)); brandAnim.setDuration(500);
+        AnimatorSet sequence=new AnimatorSet(); sequence.playSequentially(iconAnim,titleAnim,lineAnim,byAnim,brandAnim); sequence.setInterpolator(new AccelerateDecelerateInterpolator());
+        sequence.addListener(new AnimatorListenerAdapter(){ @Override public void onAnimationEnd(Animator a){
+            new Handler(Looper.getMainLooper()).postDelayed(()->frame.animate().alpha(0f).setDuration(350).withEndAction(()->host.removeView(frame)).start(),650);
+        }});
+        sequence.start();
+    }
+
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private TextView text(String v,int size,int color){
         TextView t=new TextView(this); t.setText(v); t.setTextSize(size); t.setTextColor(color); return t;
