@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:label="Snow Screen"
+        android:label="Snow-droid"
         android:icon="@drawable/snowflake_launcher"
         android:roundIcon="@drawable/snowflake_launcher"
         android:usesCleartextTraffic="false">
